@@ -16,7 +16,8 @@ To install `idfgen` and work with the generated ESP-IDF Dev Container projects o
   * `esptool` on the macOS host (`pip3 install esptool` / `uv tool install esptool`) when bridging serial ports over RFC2217 (`make bridge`).
   * **Wokwi** (`Wokwi.wokwi-vscode` extension and/or Wokwi CLI token) if you generate projects with Wokwi simulation enabled.
 
-Requires [Homebrew](https://brew.sh). From this folder:
+
+From this folder:
 
 ```bash
 make setup      # tools + idfgen
