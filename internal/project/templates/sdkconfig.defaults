@@ -1,0 +1,3 @@
+# Settings you want in git. After changing options in menuconfig,
+# run `idf.py save-defconfig` to write them here.
+CONFIG_COMPILER_WARN_WRITE_STRINGS=y

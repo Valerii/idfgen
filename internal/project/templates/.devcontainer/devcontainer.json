@@ -1,0 +1,28 @@
+{
+  "name": "{{.Name}} (ESP-IDF)",
+  "build": {
+    "dockerfile": "Dockerfile",
+    "args": {
+      "IDF_VERSION": "{{.IDFVersion}}"
+    }
+  },
+  "customizations": {
+    "vscode": {
+      "extensions": [
+        "espressif.esp-idf-extension",
+        "ms-vscode.cpptools"{{if .Wokwi}},
+        "wokwi.wokwi-vscode"{{end}}
+      ],
+      "settings": {
+        "terminal.integrated.defaultProfile.linux": "bash",
+        "idf.espIdfPath": "/opt/esp/idf",
+        "idf.toolsPath": "/opt/esp",
+        "idf.port": "rfc2217://host.docker.internal:4000?ign_set_control",
+        "idf.flashType": "UART"
+      }
+    }
+  },
+  "workspaceFolder": "/workspaces/${localWorkspaceFolderBasename}",
+  "workspaceMount": "source=${localWorkspaceFolder},target=/workspaces/${localWorkspaceFolderBasename},type=bind,consistency=cached",
+  "postCreateCommand": ". ./.esp-dev.env && idf.py set-target $ESP_TARGET"
+}

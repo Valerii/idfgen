@@ -1,0 +1,8 @@
+menu "Application"
+
+    config APP_HEARTBEAT_MS
+        int "Heartbeat period (ms)"
+        range 100 60000
+        default 1000
+
+endmenu
