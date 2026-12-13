@@ -5,6 +5,17 @@ Generates ESP-IDF projects for VS Code Dev Containers on macOS, based on
 
 ## Install (macOS)
 
+## Prerequisites
+
+To install `idfgen` and work with the generated ESP-IDF Dev Container projects on macOS (or Linux), you need:
+
+* **Homebrew:** Required to install and upgrade `idfgen` (`brew install valerii/tap/idfgen` or your tap).
+* **Docker:** Required to build and run the ESP-IDF Dev Container (`espressif/idf` image). Use Docker Desktop or OrbStack on macOS, or Docker Engine on Linux, and ensure the Docker daemon is running before opening the Dev Container.
+* **Visual Studio Code:** Required to open the project inside the Dev Container, with the **Dev Containers** extension (`ms-vscode-remote.remote-containers`) installed.
+* **Optional tools:**
+  * `esptool` on the macOS host (`pip3 install esptool` / `uv tool install esptool`) when bridging serial ports over RFC2217 (`make bridge`).
+  * **Wokwi** (`Wokwi.wokwi-vscode` extension and/or Wokwi CLI token) if you generate projects with Wokwi simulation enabled.
+
 Requires [Homebrew](https://brew.sh). From this folder:
 
 ```bash
