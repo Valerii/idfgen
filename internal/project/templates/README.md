@@ -7,7 +7,7 @@ An **ESP-IDF** project (initial chip: `{{.Chip}}`, current chip: see `.esp-dev.e
 ## Where Commands Run
 
 * **macOS Host Terminal:** Use for starting/stopping the USB-to-RFC2217 serial bridge (`make bridge`) because macOS Docker VMs cannot passthrough `/dev/cu.*` serial devices directly into the container.
-* **VS Code Dev Container Terminal (`root@...:/workspaces/...`):** Use for building, flashing, and monitoring (`make build`, `make flash`, `make monitor`, `make all`).
+* **VS Code Dev Container Terminal (`root@...:/workspaces/...`):** Use for building, flashing, and monitoring (`make build`, `make flash`, `make monitor`, `make add-dep`, `make remove-dep`, `make all`).
 * **VS Code Command Palette (`Cmd+Shift+P` / `F1`):** Use for opening, reopening locally, or rebuilding the Dev Container.
 
 ---
@@ -50,7 +50,15 @@ Because Docker on macOS runs inside a Linux VM, `/dev/cu.*` ports are bridged ov
   ```
 * **Check:** `esptool` detects your chip (`ESP32`, `ESP32-S3`, etc.), writes the binaries, and the monitor displays logs.
 
-### 5. Stop the Bridge & Close / Stop the Dev Container
+### 5. Add or Remove Component Dependencies
+* **Where:** **VS Code Dev Container Terminal**
+* **Commands:**
+  ```bash
+  make add-dep "esp-idf-lib/sht3x^1.0.9"
+  make remove-dep sht3x
+  ```
+
+### 6. Stop the Bridge & Close / Stop the Dev Container
 * **Where:** **macOS Host Terminal** (to stop the bridge)
   * **Command:** Press `Ctrl+C` in the terminal running `make bridge`.
   * **Check:** `lsof /dev/cu.*` shows no process holding your board's port.
@@ -77,6 +85,8 @@ Because Docker on macOS runs inside a Linux VM, `/dev/cu.*` ports are bridged ov
 | Bridge macOS serial port | macOS Host Terminal | `make bridge` |
 | Build + Flash + Monitor | Dev Container Terminal | `make all` |
 | Clean build artifacts | Dev Container Terminal | `make clean` |
+| Add component dependency | Dev Container Terminal | `make add-dep "<pkg>"` |
+| Remove component dependency | Dev Container Terminal | `make remove-dep <pkg>` |
 | Stop serial bridge | macOS Host Terminal | `Ctrl+C` |
 | Exit Dev Container view | VS Code (`Cmd+Shift+P`) | **Dev Containers: Reopen Folder Locally** |
 | Stop running container | VS Code / macOS Terminal | **Stop Container** or `docker stop <id>` |

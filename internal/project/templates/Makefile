@@ -11,7 +11,7 @@ IDF_PORT_URI := rfc2217://$(RFC2217_HOST):$(RFC2217_PORT)?ign_set_control
 
 SUPPORTED_CHIPS := {{.ChipList}}
 
-.PHONY: help target sample-code bridge openocd build flash monitor debug-on debug-off debug-status all clean{{if .Wokwi}} sim-monitor{{end}}
+.PHONY: help target sample-code bridge openocd build flash monitor add-dep remove-dep all clean{{if .Wokwi}} sim-monitor{{end}}
 
 help:
 	@echo "ESP-IDF Dev Container & macOS Bridge Makefile"
@@ -28,9 +28,8 @@ help:
 	@echo "  make flash                  [Container] Flash project over $(IDF_PORT_URI)"
 	@echo "  make monitor                [Container] Open serial monitor over $(IDF_PORT_URI)"
 	@echo "  make all                    [Container] Build, flash, and monitor"
-	@echo "  make debug-on               [Container] Enable debug log level via sdkconfig.defaults.debug"
-	@echo "  make debug-off              [Container] Disable debug log level and remove sdkconfig.defaults.debug"
-	@echo "  make debug-status           [Container] Show whether debug logging is enabled"
+	@echo "  make add-dep <pkg>          [Container] Add an ESP-IDF component dependency and reconfigure"
+	@echo "  make remove-dep <pkg>       [Container] Remove an ESP-IDF component dependency and reconfigure"
 	@echo "  make clean                  [Container] Clean build artifacts (idf.py fullclean)"
 {{- if .Wokwi}}
 
@@ -183,32 +182,25 @@ openocd:
 	done
 	"$(OPENOCD)" -f $(OPENOCD_BOARD) -c "gdb_port $(GDB_PORT)" $(if $(filter 0,$(FLASH)),,-c "program_esp_bins build flasher_args.json verify reset")
 
-DEBUG_DEFAULTS_FILE ?= sdkconfig.defaults.debug
+DEP ?=
 
-debug-on:
-	@printf "CONFIG_LOG_DEFAULT_LEVEL_DEBUG=y\nCONFIG_LOG_DEFAULT_LEVEL=4\n" > "$(DEBUG_DEFAULTS_FILE)"
-	@echo "Enabled debug logging ($(DEBUG_DEFAULTS_FILE) created)."
-	@if command -v idf.py >/dev/null 2>&1 && [ -f sdkconfig ]; then \
-		SDKCONFIG_DEFAULTS="sdkconfig.defaults;$(DEBUG_DEFAULTS_FILE)" idf.py reconfigure; \
-	fi
+add-dep:
+	@pkg="$(or $(DEP),$(filter-out add-dep,$(MAKECMDGOALS)))"; \
+	if [ -z "$$pkg" ]; then \
+		echo "Usage: make add-dep \"esp-idf-lib/sht3x^1.0.9\"  (or DEP=...)"; \
+		exit 1; \
+	fi; \
+	idf.py add-dependency "$$pkg"; \
+	idf.py reconfigure
 
-debug-off:
-	@rm -f "$(DEBUG_DEFAULTS_FILE)"
-	@echo "Disabled debug logging ($(DEBUG_DEFAULTS_FILE) removed)."
-	@if command -v idf.py >/dev/null 2>&1 && [ -f sdkconfig ]; then \
-		if [ -f sdkconfig.defaults ]; then \
-			SDKCONFIG_DEFAULTS="sdkconfig.defaults" idf.py reconfigure; \
-		else \
-			idf.py reconfigure; \
-		fi; \
-	fi
-
-debug-status:
-	@if [ -f "$(DEBUG_DEFAULTS_FILE)" ]; then \
-		echo "DEBUG=on ($(DEBUG_DEFAULTS_FILE) present)"; \
-	else \
-		echo "DEBUG=off ($(DEBUG_DEFAULTS_FILE) absent)"; \
-	fi
+remove-dep:
+	@pkg="$(or $(DEP),$(filter-out remove-dep,$(MAKECMDGOALS)))"; \
+	if [ -z "$$pkg" ]; then \
+		echo "Usage: make remove-dep sht3x  (or DEP=...)"; \
+		exit 1; \
+	fi; \
+	idf.py remove-dependency "$$pkg"; \
+	idf.py reconfigure
 
 
 define ensure_target
