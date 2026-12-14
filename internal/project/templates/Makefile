@@ -144,7 +144,7 @@ bridge:
 		exit 1; \
 	fi; \
 	echo "Starting $$srv on port $(RFC2217_PORT) -> $$selected"; \
-	exec "$$srv" -v -p "$(RFC2217_PORT)" "$$selected"
+	exec "$$srv" -p "$(RFC2217_PORT)" "$$selected"
 
 define ensure_target
 	@cur_target=""; \
