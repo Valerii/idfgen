@@ -21,7 +21,7 @@ help:
 	{{- if not .Wokwi}}
 	@echo "  make target [CHIP=esp32s3]  Select chip target (interactive if CHIP omitted) & save to $(CONFIG_FILE)"
 {{- end}}
-	@echo "  make sample-code <sample_path>      [Container] Copy example from $$IDF_PATH/examples/<sample_path> into main/"
+	@echo "  make sample-code            [Container] Copy example from $$IDF_PATH/examples/<sample_path> into main/"
 	@echo "  make bridge                 [macOS host] Auto-detect /dev/cu.* port & start esp_rfc2217_server"
 	@echo "  make build                  [Container] Build project for $(ESP_TARGET)"
 	@echo "  make flash                  [Container] Flash project over $(IDF_PORT_URI)"
@@ -81,45 +81,7 @@ target:
 {{- end}}
 
 sample-code:
-	@if [ ! -f /.dockerenv ] && [ ! -d /opt/esp/idf ]; then \
-		echo "Error: 'make sample-code' must run inside the Dev Container (where /opt/esp/idf is installed)."; \
-		echo "Open this project in VS Code -> 'Dev Containers: Reopen in Container', then run: make sample-code <sample_path>"; \
-		exit 1; \
-	fi; \
-	if [ -z "$(IDF_PATH)" ] && [ -f /opt/esp/idf/export.sh ]; then \
-		source /opt/esp/idf/export.sh >/dev/null 2>&1; \
-	fi; \
-	pos_arg="$(filter-out sample-code,$(MAKECMDGOALS))"; \
-	s="$${pos_arg:-$(SAMPLE)}"; \
-	if [ -z "$$s" ]; then s="$(IDF_SAMPLE)"; fi; \
-	s="$${s#examples/}"; \
-	s="$${s#/}"; \
-	if [ -z "$$s" ]; then \
-		echo "Error: Provide a sample path, e.g.: make sample-code get-started/blink"; \
-		exit 1; \
-	fi; \
-	case "$$s" in \
-		*..*) echo "Error: Invalid sample path '$$s'"; exit 1 ;; \
-	esac; \
-	idf_dir="$${IDF_PATH:-/opt/esp/idf}"; \
-	src="$$idf_dir/examples/$$s"; \
-	if [ ! -d "$$src/main" ]; then \
-		echo "Error: Sample not found at $$src/main"; \
-		exit 1; \
-	fi; \
-	if [ -f main/main.c ] && grep -q "Hello from ESP-IDF inside Docker" main/main.c; then \
-		rm -rf main/*; \
-	elif [ -n "$$(ls -A main 2>/dev/null)" ]; then \
-		echo "Error: main/ already contains files. Clear it first with: rm -rf main/*"; \
-		exit 1; \
-	fi; \
-	mkdir -p main; \
-	cp -r "$$src/main/." main/; \
-	for f in "$$src"/sdkconfig.defaults* "$$src"/partitions*.csv; do \
-		[ -f "$$f" ] && cp "$$f" .; \
-	done; \
-	echo "Copied sample '$$s' from $$src"; \
-	$(call ensure_target)
+	@python3 scripts/sample_code.py "$(or $(SAMPLE),$(filter-out sample-code,$(MAKECMDGOALS)))"
 
 
 bridge:
