@@ -58,8 +58,8 @@ func Create(o Options) error {
 	}
 	data := struct {
 		Options
-		ChipList string
-	}{o, chipNames()}
+		ChipList, ChipsJSON string
+	}{o, chipNames(), chipsJSON()}
 
 	// Render everything before writing, so a bad template leaves nothing behind.
 	files := map[string][]byte{}

@@ -1,6 +1,7 @@
 package project
 
 import (
+	"encoding/json"
 	"fmt"
 	"strings"
 )
@@ -33,6 +34,22 @@ func chipNames() string {
 		names[i] = c.Name
 	}
 	return strings.Join(names, " ")
+}
+
+// chipsJSON hands the table to the generated scripts/set_chip.py.
+// The output is also a valid Python dict.
+func chipsJSON() string {
+	type entry struct {
+		Board string `json:"board"`
+		TX    string `json:"tx"`
+		RX    string `json:"rx"`
+	}
+	m := map[string]entry{}
+	for _, c := range Chips {
+		m[c.Name] = entry{c.Board, c.TX, c.RX}
+	}
+	b, _ := json.Marshal(m) // cannot fail for strings
+	return string(b)
 }
 
 // Lookup finds a chip by name and, if wokwi is set, checks it can be simulated.

@@ -3,6 +3,7 @@ package project
 import (
 	"encoding/json"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -97,5 +98,50 @@ func TestSetChipKeepsUserParts(t *testing.T) {
 	}
 	if !strings.Contains(read(t, dir, ".esp-dev.env"), "ESP_TARGET=esp32p4") {
 		t.Error("failed switch must not change env")
+	}
+}
+
+// The container script must switch a project the same way "idfgen set-chip" does.
+func TestSetChipScript(t *testing.T) {
+	python, err := exec.LookPath("python3")
+	if err != nil {
+		t.Skip("python3 not installed")
+	}
+	dir := t.TempDir()
+	if err := Create(Options{Name: "a", Chip: "esp32s3", IDFVersion: "v6.1", Dir: dir, Wokwi: true}); err != nil {
+		t.Fatal(err)
+	}
+	run := func(chip, path string) error {
+		cmd := exec.Command(python, filepath.Join(dir, "scripts", "set_chip.py"), chip)
+		cmd.Env = []string{"PATH=" + path}
+		out, err := cmd.CombinedOutput()
+		t.Log(string(out))
+		return err
+	}
+
+	// A failing idf.py must leave the project untouched.
+	bin := t.TempDir()
+	os.WriteFile(filepath.Join(bin, "idf.py"), []byte("#!/bin/sh\nexit 1\n"), 0o755)
+	if run("esp32p4", bin) == nil {
+		t.Error("want error when set-target fails")
+	}
+	if !strings.Contains(read(t, dir, ".esp-dev.env"), "ESP_TARGET=esp32s3") {
+		t.Error("env changed after failure")
+	}
+
+	if err := run("esp32p4", t.TempDir()); err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(read(t, dir, ".esp-dev.env"), "ESP_TARGET=esp32p4") {
+		t.Error("env not updated")
+	}
+	d := read(t, dir, "diagram.json")
+	for _, want := range []string{"board-esp32-p4-function-ev", "esp:37", "esp:38"} {
+		if !strings.Contains(d, want) {
+			t.Errorf("missing %s in %s", want, d)
+		}
+	}
+	if run("esp32c2", t.TempDir()) == nil {
+		t.Error("want error: c2 has no Wokwi board")
 	}
 }

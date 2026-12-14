@@ -8,3 +8,7 @@ RUN apt-get update \
 
 # Ensure ESP-IDF environment variables are loaded in interactive shells
 RUN echo "source /opt/esp/idf/export.sh > /dev/null 2>&1" >> /root/.bashrc
+
+# "setchip" command and the current chip in the prompt
+COPY esp.bashrc /etc/esp.bashrc
+RUN echo "source /etc/esp.bashrc" >> /root/.bashrc

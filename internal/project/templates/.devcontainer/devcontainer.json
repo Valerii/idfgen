@@ -10,6 +10,9 @@
     "vscode": {
       "extensions": [
         "espressif.esp-idf-extension",
+        "twxs.cmake",
+        "usernamehw.errorlens",
+        "ms-vscode.hexeditor",
         "ms-vscode.cpptools"{{if .Wokwi}},
         "wokwi.wokwi-vscode"{{end}}
       ],
