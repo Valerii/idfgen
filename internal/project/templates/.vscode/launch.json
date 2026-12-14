@@ -1,0 +1,20 @@
+{
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "name": "Debug on board",
+      "type": "cppdbg",
+      "request": "launch",
+      "program": "${workspaceFolder}/build/{{.Name}}.elf",
+      "cwd": "${workspaceFolder}",
+      "MIMode": "gdb",
+      "miDebuggerPath": "${command:espIdf.getToolchainGdb}",
+      "miDebuggerServerAddress": "host.docker.internal:3334",
+      "setupCommands": [{ "text": "set remotetimeout 20" }],
+      "postRemoteConnectCommands": [
+        { "text": "monitor reset halt" },
+        { "text": "maintenance flush register-cache" }
+      ]
+    }
+  ]
+}

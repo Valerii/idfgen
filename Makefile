@@ -3,14 +3,21 @@ SHELL := /bin/bash
 
 ZSHRC ?= $(HOME)/.zshrc
 VSCODE_APP := /Applications/Visual Studio Code.app
+# Espressif's OpenOCD (for JTAG debugging on real boards)
+OPENOCD_VERSION ?= 0.12.0-esp32-20260831
+OPENOCD_HOME    ?= $(HOME)/.espressif
+OPENOCD_ARCH    = $(if $(filter arm64,$(shell uname -m)),arm64-,)
+# Where "go install" puts binaries. Evaluated inside recipes, after Go
+
 # Where "go install" puts binaries. Evaluated inside recipes, after Go exists.
 BIN_DIR = $$(d="$$(go env GOBIN)"; echo "$${d:-$$(go env GOPATH)/bin}")
 
-.PHONY: help setup deps install path test uninstall check-brew
+.PHONY: help setup deps install install-openocd path test uninstall check-brew
 
 help:
 	@echo "make setup      Install everything: tools + idfgen (start here)"
 	@echo "make deps       Go, esptool, Docker Desktop, VS Code, Dev Containers extension"
+	@echo "make install-openocd  Only OpenOCD, for debugging on a real board"
 	@echo "make install    Build idfgen and add it to your PATH"
 	@echo "make test       Run tests"
 	@echo "make uninstall  Remove the idfgen binary"
@@ -32,6 +39,17 @@ deps: check-brew
 	@[ -d "$(VSCODE_APP)" ] || command -v code >/dev/null || brew install --cask visual-studio-code
 	@code="$$(command -v code || echo "$(VSCODE_APP)/Contents/Resources/app/bin/code")"; \
 	"$$code" --install-extension ms-vscode-remote.remote-containers
+
+install-openocd:
+	@if [ -x "$(OPENOCD_HOME)/openocd-esp32/bin/openocd" ]; then \
+	  echo "OpenOCD already in $(OPENOCD_HOME)/openocd-esp32"; \
+	else \
+	  set -e; mkdir -p "$(OPENOCD_HOME)"; tmp="$$(mktemp)"; \
+	  curl -fL -o "$$tmp" "https://github.com/espressif/openocd-esp32/releases/download/v$(OPENOCD_VERSION)/openocd-esp32-macos-$(OPENOCD_ARCH)$(OPENOCD_VERSION).tar.gz"; \
+	  tar -xzf "$$tmp" -C "$(OPENOCD_HOME)"; rm -f "$$tmp"; \
+	  echo "Installed OpenOCD in $(OPENOCD_HOME)/openocd-esp32"; \
+	fi
+
 
 install:
 	@command -v go >/dev/null || { echo "Go is missing. Run: make setup"; exit 1; }

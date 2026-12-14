@@ -11,7 +11,7 @@ IDF_PORT_URI := rfc2217://$(RFC2217_HOST):$(RFC2217_PORT)?ign_set_control
 
 SUPPORTED_CHIPS := {{.ChipList}}
 
-.PHONY: help target sample-code bridge build flash monitor all clean{{if .Wokwi}} sim-monitor{{end}}
+.PHONY: help target sample-code bridge openocd build flash monitor all clean{{if .Wokwi}} sim-monitor{{end}}
 
 help:
 	@echo "ESP-IDF Dev Container & macOS Bridge Makefile"
@@ -21,8 +21,9 @@ help:
 	{{- if not .Wokwi}}
 	@echo "  make target [CHIP=esp32s3]  Select chip target (interactive if CHIP omitted) & save to $(CONFIG_FILE)"
 {{- end}}
-	@echo "  make sample-code            [Container] Copy example from $$IDF_PATH/examples/<sample_path> into main/"
 	@echo "  make bridge                 [macOS host] Auto-detect /dev/cu.* port & start esp_rfc2217_server"
+	@echo "  make openocd                [macOS host] Flash over JTAG and start the debug server"
+	@echo "  make sample-code            [Container] Copy example from $$IDF_PATH/examples/<sample_path> into main/"
 	@echo "  make build                  [Container] Build project for $(ESP_TARGET)"
 	@echo "  make flash                  [Container] Flash project over $(IDF_PORT_URI)"
 	@echo "  make monitor                [Container] Open serial monitor over $(IDF_PORT_URI)"
@@ -145,6 +146,40 @@ bridge:
 	fi; \
 	echo "Starting $$srv on port $(RFC2217_PORT) -> $$selected"; \
 	exec "$$srv" -p "$(RFC2217_PORT)" "$$selected"
+
+# Chips with built-in USB-JTAG. ESP32, S2 and C2 need an external adapter:
+#   make openocd OPENOCD_BOARD=board/esp32-wrover-kit-3.3v.cfg
+OPENOCD_BOARD ?= board/$(ESP_TARGET)-builtin.cfg
+
+# Prefer Espressif's build (installed by idfgen's "make install-openocd")
+OPENOCD ?= $(shell p="$(HOME)/.espressif/openocd-esp32/bin/openocd"; [ -x "$$p" ] && echo "$$p" || command -v openocd)
+
+# 3334, not 3333: VS Code forwards the Wokwi debug port (3333) to the Mac.
+GDB_PORT ?= 3334
+
+# [macOS host] Free the port, flash the last build over JTAG, serve GDB.
+# FLASH=0 starts the server without flashing.
+openocd:
+	@[ -n "$(OPENOCD)" ] || { echo "openocd not found. Run: make install-openocd  (in the idfgen folder)"; exit 1; }
+	@if [ "$(FLASH)" != 0 ] && [ ! -f build/flasher_args.json ]; then \
+		echo "No build found. Run 'make build' in the dev container first."; exit 1; \
+	fi
+	@if pkill -x openocd 2>/dev/null; then echo "Stopped the previous OpenOCD"; sleep 1; fi
+	@for pid in $$(lsof -t -iTCP:$(GDB_PORT) -sTCP:LISTEN 2>/dev/null); do \
+		name=$$(ps -o comm= -p $$pid); \
+		case "$$name" in \
+			*Code*|*[Dd]ocker*) \
+				echo "Port $(GDB_PORT) is held by $$name (PID $$pid). Not killing it:"; \
+				echo "stop forwarding the port in the VS Code Ports panel, or run: make openocd GDB_PORT=3335"; \
+				exit 1 ;; \
+			*) \
+				echo "Port $(GDB_PORT): killing $$name (PID $$pid)"; \
+				kill $$pid; sleep 1; \
+				if kill -0 $$pid 2>/dev/null; then kill -9 $$pid; fi ;; \
+		esac; \
+	done
+	"$(OPENOCD)" -f $(OPENOCD_BOARD) -c "gdb_port $(GDB_PORT)" $(if $(filter 0,$(FLASH)),,-c "program_esp_bins build flasher_args.json verify reset")
+
 
 define ensure_target
 	@cur_target=""; \
