@@ -11,7 +11,7 @@ IDF_PORT_URI := rfc2217://$(RFC2217_HOST):$(RFC2217_PORT)?ign_set_control
 
 SUPPORTED_CHIPS := {{.ChipList}}
 
-.PHONY: help target sample-code bridge openocd build flash monitor all clean{{if .Wokwi}} sim-monitor{{end}}
+.PHONY: help target sample-code bridge openocd build flash monitor debug-on debug-off debug-status all clean{{if .Wokwi}} sim-monitor{{end}}
 
 help:
 	@echo "ESP-IDF Dev Container & macOS Bridge Makefile"
@@ -28,6 +28,9 @@ help:
 	@echo "  make flash                  [Container] Flash project over $(IDF_PORT_URI)"
 	@echo "  make monitor                [Container] Open serial monitor over $(IDF_PORT_URI)"
 	@echo "  make all                    [Container] Build, flash, and monitor"
+	@echo "  make debug-on               [Container] Enable debug log level via sdkconfig.defaults.debug"
+	@echo "  make debug-off              [Container] Disable debug log level and remove sdkconfig.defaults.debug"
+	@echo "  make debug-status           [Container] Show whether debug logging is enabled"
 	@echo "  make clean                  [Container] Clean build artifacts (idf.py fullclean)"
 {{- if .Wokwi}}
 
@@ -179,6 +182,33 @@ openocd:
 		esac; \
 	done
 	"$(OPENOCD)" -f $(OPENOCD_BOARD) -c "gdb_port $(GDB_PORT)" $(if $(filter 0,$(FLASH)),,-c "program_esp_bins build flasher_args.json verify reset")
+
+DEBUG_DEFAULTS_FILE ?= sdkconfig.defaults.debug
+
+debug-on:
+	@printf "CONFIG_LOG_DEFAULT_LEVEL_DEBUG=y\nCONFIG_LOG_DEFAULT_LEVEL=4\n" > "$(DEBUG_DEFAULTS_FILE)"
+	@echo "Enabled debug logging ($(DEBUG_DEFAULTS_FILE) created)."
+	@if command -v idf.py >/dev/null 2>&1 && [ -f sdkconfig ]; then \
+		SDKCONFIG_DEFAULTS="sdkconfig.defaults;$(DEBUG_DEFAULTS_FILE)" idf.py reconfigure; \
+	fi
+
+debug-off:
+	@rm -f "$(DEBUG_DEFAULTS_FILE)"
+	@echo "Disabled debug logging ($(DEBUG_DEFAULTS_FILE) removed)."
+	@if command -v idf.py >/dev/null 2>&1 && [ -f sdkconfig ]; then \
+		if [ -f sdkconfig.defaults ]; then \
+			SDKCONFIG_DEFAULTS="sdkconfig.defaults" idf.py reconfigure; \
+		else \
+			idf.py reconfigure; \
+		fi; \
+	fi
+
+debug-status:
+	@if [ -f "$(DEBUG_DEFAULTS_FILE)" ]; then \
+		echo "DEBUG=on ($(DEBUG_DEFAULTS_FILE) present)"; \
+	else \
+		echo "DEBUG=off ($(DEBUG_DEFAULTS_FILE) absent)"; \
+	fi
 
 
 define ensure_target
