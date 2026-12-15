@@ -11,7 +11,7 @@ IDF_PORT_URI := rfc2217://$(RFC2217_HOST):$(RFC2217_PORT)?ign_set_control
 
 SUPPORTED_CHIPS := {{.ChipList}}
 
-.PHONY: help target sample-code bridge openocd build flash monitor add-dep remove-dep all clean{{if .Wokwi}} sim-monitor{{end}}
+.PHONY: help target sample-code bridge openocd build flash monitor add-dep remove-dep all clean nvs-manager{{if .Wokwi}} sim-monitor{{end}}
 
 help:
 	@echo "ESP-IDF Dev Container & macOS Bridge Makefile"
@@ -30,6 +30,7 @@ help:
 	@echo "  make all                    [Container] Build, flash, and monitor"
 	@echo "  make add-dep <pkg>          [Container] Add an ESP-IDF component dependency and reconfigure"
 	@echo "  make remove-dep <pkg>       [Container] Remove an ESP-IDF component dependency and reconfigure"
+	@echo "  make nvs-manager            [Container] Manage NVS blocks"
 	@echo "  make clean                  [Container] Clean build artifacts (idf.py fullclean)"
 {{- if .Wokwi}}
 
@@ -86,6 +87,8 @@ target:
 sample-code:
 	@python3 scripts/sample_code.py "$(or $(SAMPLE),$(filter-out sample-code,$(MAKECMDGOALS)))"
 
+nvs-manager:
+	@python3 scripts/nvs_manager.py --chip $(ESP_TARGET)
 
 bridge:
 	@candidates=(); \
